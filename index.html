@@ -1,0 +1,1632 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MarineInsight Indonesia | Data Salinitas dan DO 2014-2024</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #093c5b;
+            --secondary: #3498db;
+            --accent: #2ecc71;
+            --light: #ecf0f1;
+            --dark: #2c3e50;
+            --text: #333333;
+            --bg: #ffffff;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            color: var(--text);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        
+        /* Animated Background */
+        .animated-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -2;
+            background: 
+                radial-gradient(circle at 10% 20%, rgba(26, 82, 118, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 90% 80%, rgba(52, 152, 219, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 50% 50%, rgba(46, 204, 113, 0.1) 0%, transparent 20%);
+        }
+        
+        .floating-shapes {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+        
+        .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.7;
+            filter: blur(40px);
+            animation: float 15s infinite ease-in-out;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(20px, -30px) scale(1.1); }
+            50% { transform: translate(-15px, 20px) scale(0.9); }
+            75% { transform: translate(10px, 15px) scale(1.05); }
+        }
+        
+        /* Header */
+        header {
+            background: rgba(113, 156, 184, 0.9);
+            backdrop-filter: blur(10px);
+            padding: 1rem 0;
+            position: fixed;
+            top: 0;
+            width: 100%;
+            z-index: 1000;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+        }
+        
+        .header-scrolled {
+            padding: 0.7rem 0;
+            background: rgba(255, 255, 255, 0.95);
+        }
+        
+        .container {
+            width: 90%;
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .nav-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .logo i {
+            font-size: 2.2rem;
+        }
+        
+        .nav-links {
+            display: flex;
+            list-style: none;
+            gap: 2rem;
+        }
+        
+        .nav-links a {
+            color: var(--text);
+            text-decoration: none;
+            font-weight: 600;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            padding: 0.5rem 0;
+        }
+        
+        .nav-links a::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 0;
+            height: 3px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        
+        .nav-links a:hover {
+            color: var(--primary);
+        }
+        
+        .nav-links a:hover::after {
+            width: 100%;
+        }
+        
+        .nav-cta {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            padding: 0.8rem 1.5rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(26, 82, 118, 0.4);
+        }
+        
+        .nav-cta:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(26, 82, 118, 0.6);
+        }
+        
+        /* Hero Section */
+        .hero {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            padding-top: 80px;
+        }
+        
+        .hero-content {
+            max-width: 700px;
+            position: relative;
+            z-index: 1;
+        }
+        
+        .hero-badge {
+            display: inline-block;
+            background: rgba(26, 82, 118, 0.1);
+            color: var(--primary);
+            padding: 0.5rem 1.5rem;
+            border-radius: 50px;
+            margin-bottom: 1.5rem;
+            font-weight: 600;
+            font-size: 0.9rem;
+            border: 1px solid rgba(26, 82, 118, 0.2);
+        }
+        
+        .hero h1 {
+            font-size: 3.5rem;
+            font-weight: 800;
+            line-height: 1.2;
+            margin-bottom: 1.5rem;
+            color: var(--primary);
+        }
+        
+        .hero p {
+            font-size: 1.3rem;
+            color: var(--text);
+            margin-bottom: 2.5rem;
+            opacity: 0.9;
+        }
+        
+        .hero-btns {
+            display: flex;
+            gap: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.8rem;
+            padding: 1rem 2rem;
+            border-radius: 50px;
+            text-decoration: none;
+            font-weight: 700;
+            font-size: 1.1rem;
+            transition: all 0.3s ease;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(26, 82, 118, 0.4);
+        }
+        
+        .btn-secondary {
+            background: white;
+            color: var(--primary);
+            border: 2px solid var(--primary);
+        }
+        
+        .btn-secondary:hover {
+            background: rgba(26, 82, 118, 0.1);
+            transform: translateY(-5px);
+        }
+        
+        .hero-images {
+            position: absolute;
+            right: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 50%;
+            max-width: 600px;
+            z-index: 0;
+        }
+        
+        .hero-images img {
+            width: 100%;
+            height: auto;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+        }
+        
+        /* Section Styling */
+        section {
+            padding: 6rem 0;
+            position: relative;
+        }
+        
+        .section-header {
+            text-align: center;
+            margin-bottom: 4rem;
+        }
+        
+        .section-badge {
+            display: inline-block;
+            color: var(--primary);
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .section-title {
+            font-size: 2.8rem;
+            font-weight: 800;
+            color: var(--text);
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 2px;
+        }
+        
+        .section-subtitle {
+            font-size: 1.2rem;
+            color: var(--text);
+            opacity: 0.8;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+        
+        /* About Section */
+        .about-content {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 3rem;
+            align-items: center;
+        }
+        
+        .about-text h3 {
+            margin-bottom: 1rem;
+            color: var(--primary);
+        }
+        
+        .about-images {
+            background-color: var(--light);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        
+        .about-images img {
+            max-width: 100%;
+            border-radius: 10px;
+            margin-bottom: 1rem;
+        }
+        
+        /* Features Section */
+        .features {
+            background-color: var(--light);
+        }
+        
+        .features-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 2.5rem;
+        }
+        
+        .feature-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2.5rem 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: all 0.4s ease;
+            position: relative;
+            overflow: hidden;
+            border: 1px solid rgba(26, 82, 118, 0.1);
+        }
+        
+        .feature-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+        }
+        
+        .feature-card:hover {
+            transform: translateY(-15px);
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+        }
+        
+        .feature-icon {
+            font-size: 3rem;
+            margin-bottom: 1.5rem;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        
+        .feature-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 1rem;
+        }
+        
+        /* Interactive Map */
+        .map-container {
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            height: 500px;
+            position: relative;
+            border: 1px solid rgba(26, 82, 118, 0.1);
+        }
+        
+        #interactiveMap {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .map-controls {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .map-btn {
+            background: white;
+            border: none;
+            padding: 0.8rem 1.2rem;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .map-btn:hover {
+            background: var(--primary);
+            color: white;
+            transform: translateY(-3px);
+        }
+        
+        /* Data Section */
+        .data-tabs {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 3rem;
+            flex-wrap: wrap;
+            background: white;
+            border-radius: 50px;
+            padding: 0.5rem;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+        }
+        
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 1rem 2rem;
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: var(--text);
+            cursor: pointer;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+        
+        .tab-btn.active {
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            color: white;
+            box-shadow: 0 5px 15px rgba(26, 82, 118, 0.3);
+        }
+        
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-content.active {
+            display: block;
+        }
+        
+        .data-display {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+        
+        .data-images-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto 1.5rem;
+            border-radius: 10px;
+            overflow: hidden;
+            text-align: center;
+        }
+        
+        .data-images {
+            width: 100%;
+            height: auto;
+            display: block;
+            border-radius: 10px;
+        }
+        
+        .data-interpretation {
+            background-color: #f8f9fa;
+            padding: 1.5rem;
+            border-radius: 10px;
+            border-left: 4px solid var(--secondary);
+        }
+        
+        .year-controls {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+        }
+        
+        .year-btn {
+            background: white;
+            border: 1px solid var(--secondary);
+            color: var(--secondary);
+            padding: 0.5rem 1rem;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .year-btn.active {
+            background: var(--secondary);
+            color: white;
+        }
+        
+        .year-btn:hover:not(.active) {
+            background: #e8f4fc;
+        }
+        
+        /* Sea Locations */
+        .sea-locations {
+            background-color: var(--light);
+        }
+        
+        .locations-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 1.5rem;
+        }
+        
+        .location-card {
+            background-color: white;
+            border-radius: 15px;
+            padding: 1.5rem;
+            box-shadow: 0 3px 10px rgba(0,0,0,0.05);
+            text-align: center;
+            transition: transform 0.3s;
+        }
+        
+        .location-card:hover {
+            transform: translateY(-3px);
+        }
+        
+        .location-card h3 {
+            color: var(--primary);
+            margin-bottom: 0.5rem;
+        }
+        
+        .location-coords {
+            color: var(--text-light);
+            font-size: 0.9rem;
+        }
+        
+        /* Charts Section */
+        .charts-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 2rem;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 20px;
+            padding: 2rem;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .chart-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+        
+        .chart-card h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+        
+        .chart-images {
+            width: 100%;
+            height: 300px;
+            background-color: #f8f9fa;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        
+        .chart-images img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        /* Footer */
+        footer {
+            background: linear-gradient(135deg, var(--primary), var(--dark));
+            color: white;
+            padding: 4rem 0 2rem;
+        }
+        
+        .footer-content {
+            display: grid;
+            grid-template-columns: 2fr 1fr 1fr 1fr;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+        
+        .footer-brand .logo {
+            font-size: 2rem;
+            margin-bottom: 1rem;
+            -webkit-text-fill-color: white;
+        }
+        
+        .footer-tagline {
+            margin-bottom: 2rem;
+            opacity: 0.9;
+        }
+        
+        .social-links {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .social-link {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 40px;
+            height: 40px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50%;
+            color: white;
+            text-decoration: none;
+            transition: all 0.3s ease;
+        }
+        
+        .social-link:hover {
+            background: white;
+            color: var(--primary);
+            transform: translateY(-3px);
+        }
+        
+        .footer-heading {
+            font-size: 1.3rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+        
+        .footer-links {
+            list-style: none;
+        }
+        
+        .footer-links li {
+            margin-bottom: 0.8rem;
+        }
+        
+        .footer-links a {
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: color 0.3s ease;
+        }
+        
+        .footer-links a:hover {
+            color: white;
+        }
+        
+        .footer-bottom {
+            text-align: center;
+            padding-top: 2rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.8);
+        }
+        
+        /* Animations */
+        @keyframes slideInLeft {
+            from {
+                opacity: 0;
+                transform: translateX(-50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes slideInRight {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .animate-left {
+            animation: slideInLeft 0.8s ease forwards;
+        }
+        
+        .animate-right {
+            animation: slideInRight 0.8s ease forwards;
+        }
+        
+        .animate-up {
+            animation: slideInUp 0.8s ease forwards;
+        }
+        
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .hero h1 {
+                font-size: 3rem;
+            }
+            
+            .about-content {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr 1fr;
+            }
+            
+            .charts-container {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        @media (max-width: 768px) {
+            .nav-links {
+                display: none;
+            }
+            
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+            
+            .hero-images {
+                display: none;
+            }
+            
+            .hero-content {
+                text-align: center;
+            }
+            
+            .hero-btns {
+                justify-content: center;
+            }
+            
+            .features-grid,
+            .stories-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .footer-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(var(--primary), var(--accent));
+            border-radius: 5px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(var(--accent), var(--primary));
+        }
+    </style>
+</head>
+<body>
+    <!-- Animated Background -->
+    <div class="animated-bg"></div>
+    <div class="floating-shapes" id="floatingShapes"></div>
+    
+    <!-- Header -->
+    <header id="header">
+        <div class="container">
+            <nav class="nav-container">
+                <div class="logo">
+                    <i class="fas fa-water"></i>
+                    MarineInsight
+                </div>
+                
+                <ul class="nav-links">
+                    <li><a href="#home">Beranda</a></li>
+                    <li><a href="#about">Informasi</a></li>
+                    <li><a href="#data">Data</a></li>
+                    <li><a href="#map">Peta Interaktif</a></li>
+                    <li><a href="#locations">Lokasi Laut</a></li>
+                    <li><a href="#charts">Grafik</a></li>
+                </ul>
+                
+                <a href="#data" class="nav-cta">Jelajahi Data</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Hero Section -->
+    <section id="home" class="hero">
+        <div class="container">
+            <div class="hero-content animate-left">
+                <div class="hero-badge">Data Kelautan Indonesia 2014-2024</div>
+                <h1>DATA SALINITAS DAN DO DI INDONESIA</h1>
+                <p>Platform ini menyediakan data kelautan Indonesia dengan visualisasi yang menarik dan mudah dipahami</p>
+                
+                <div class="hero-btns">
+                    <a href="#data" class="btn btn-primary">
+                        <span>Jelajahi Salinitas dan DO</span>
+                        <i class="fas fa-arrow-right"></i>
+                    </a>
+                    <a href="#map" class="btn btn-secondary">
+                        <span>Lihat Peta</span>
+                        <i class="fas fa-map-marked-alt"></i>
+                    </a>
+                </div>
+            </div>
+            
+            <div class="hero-images animate-right">
+                <img src="https://www.seekpng.com/png/full/292-2923588_peta-indonesia-png-indonesia-map-hd.png" alt="Peta Indonesia">
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section -->
+    <section id="about">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">Tentang Platform</div>
+                <h2 class="section-title">Kenali Laut Indonesia Lebih Dekat</h2>
+                <p class="section-subtitle">MarineInsight Indonesia menghadirkan data salinitas dan oksigen terlarut dengan cara yang interaktif dan mudah dipahami.</p>
+            </div>
+            
+            <div class="about-content">
+                <div class="about-text">
+                    <h3>Salinitas dan DO itu apa sih?</h3>
+                    <p><strong>Salinitas</strong> adalah tingkat keasinan atau kadar garam yang terlarut dalam air, yang dinyatakan dalam satuan permil (‰) atau ppt (part per thousand). Nilai salinitas di perairan bervariasi; air tawar memiliki salinitas 0-5 ppt, perairan payau 6-29 ppt, dan perairan laut sekitar 30-40 ppt.</p>
+                    
+                    <p><strong>Dissolved Oxygen (DO)</strong> atau oksigen terlarut merupakan salah satu parameter utama dalam menilai kualitas perairan laut. DO mengacu pada jumlah oksigen yang terlarut di dalam air laut dan tersedia bagi organisme akuatik. Nilai DO biasanya dinyatakan dalam satuan miligram per liter (mg/L), dengan kisaran ideal untuk perairan laut tropis berada pada 6-8 mg/L.</p>
+                    
+                    <h3>Bagaimana data salinitas dan DO diambil?</h3>
+                    <p>Metode pengukuran salinitas dapat dilakukan dengan beberapa cara, mulai dari metode konvensional seperti menggunakan refraktometer tangan hingga metode digital menggunakan alat pengukur salinitas yang mengukur konduktivitas ion pada air secara akurat.</p>
+                    
+                    <p>Pengukuran DO dilakukan dengan dua pendekatan umum, yaitu metode kimia (Winkler Titration) dan metode digital menggunakan sensor optik atau DO meter.</p>
+                </div>
+                <div class="about-images">
+                    <h3>Data Kelautan Indonesia</h3>
+                    <p>Koleksi data salinitas dan oksigen terlarut dengan resolusi tinggi dan akurat dari tahun 2014 hingga 2024.</p>
+                    <img src="https://i.pinimg.com/736x/bb/90/2e/bb902ea3880659422e8624b4256bedde.jpg" alt="Data Kelautan">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section class="features">
+        <div class="container">
+            <div class="section-header">
+                <h2 class="section-title">Fitur Platform</h2>
+                <p class="section-subtitle">Menjelajahi data kelautan Indonesia dengan cara yang lebih interaktif</p>
+            </div>
+            
+            <div class="features-grid">
+                <div class="feature-card animate-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-database"></i>
+                    </div>
+                    <h3 class="feature-title">Data Salinitas dalam 10 Tahun</h3>
+                    <p>Koleksi data salinitas dan oksigen terlarut dengan resolusi tinggi dan akurat dari tahun 2014 hingga 2024.</p>
+                </div>
+                
+                <div class="feature-card animate-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-map-marked-alt"></i>
+                    </div>
+                    <h3 class="feature-title">Peta Interaktif</h3>
+                    <p>Jelajahi data melalui peta interaktif yang dapat disesuaikan dengan kebutuhan penelitian Anda.</p>
+                </div>
+                
+                <div class="feature-card animate-up">
+                    <div class="feature-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <h3 class="feature-title">Visualisasi Data</h3>
+                    <p>Grafik dan analisis statistik yang membantu memahami tren perubahan salinitas dan oksigen terlarut.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Data Section -->
+    <section id="data">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">Data & Analisis</div>
+                <h2 class="section-title">Eksplorasi Data Salinitas & Oksigen</h2>
+                <p class="section-subtitle">Temukan wawasan menarik dari data kelautan Indonesia.</p>
+            </div>
+            
+            <div class="data-tabs">
+                <button class="tab-btn active" data-tab="oksigen">Data Oksigen</button>
+                <button class="tab-btn" data-tab="salinitas">Data Salinitas</button>
+            </div>
+            
+            <div class="year-controls">
+                <button class="year-btn active" data-year="2014">2014</button>
+                <button class="year-btn" data-year="2015">2015</button>
+                <button class="year-btn" data-year="2016">2016</button>
+                <button class="year-btn" data-year="2017">2017</button>
+                <button class="year-btn" data-year="2018">2018</button>
+                <button class="year-btn" data-year="2019">2019</button>
+                <button class="year-btn" data-year="2020">2020</button>
+                <button class="year-btn" data-year="2021">2021</button>
+                <button class="year-btn" data-year="2022">2022</button>
+                <button class="year-btn" data-year="2023">2023</button>
+                <button class="year-btn" data-year="2024">2024</button>
+            </div>
+            
+            <div id="oksigen" class="tab-content active">
+                <div class="data-display">
+                    <div class="data-images-container">
+                        <img id="do-images" src="images/do 2014.png" alt="Distribusi Sebaran Oksigen Terlarut 2014" class="data-images">
+                    </div>
+                    <div class="data-interpretation" id="do-interpretation">
+                        Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia. Sebagian besar perairan berwarna biru menunjukkan kadar DO normal sekitar 5-6 mg/L. Area cyan hingga hijau terang di perairan barat Sumatera dan selatan Jawa mengindikasikan DO lebih tinggi (6-7 mg/L atau lebih), sedangkan area biru gelap menunjukkan DO lebih rendah (4-5 mg/L). Distribusi ini dipengaruhi oleh suhu air, arus laut, fotosintesis fitoplankton, dan pertukaran gas atmosfer-laut. Kadar DO di atas 5 mg/L mendukung kehidupan organisme laut dan produktivitas perikanan Indonesia.
+                    </div>
+                </div>
+            </div>
+            
+            <div id="salinitas" class="tab-content">
+                <div class="data-display">
+                    <div class="data-images-container">
+                        <img id="salinity-images" src="images/salinitas 2014.png" alt="Distribusi Sebaran Salinitas 2014" class="data-images">
+                    </div>
+                    <div class="data-interpretation" id="salinity-interpretation">
+                        Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru hingga cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan hujan. Wilayah barat Sumatera menunjukkan salinitas sedang (33-34 ppt) dengan warna hijau-kuning. Perairan timur dan Papua didominasi warna oranye-merah yang menandakan salinitas tinggi (34-35 ppt), dipengaruhi penguapan dan massa air samudra. Pola ini mencerminkan pengaruh arus laut, curah hujan, dan karakteristik oseanografi regional Indonesia.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Interactive Map Section -->
+    <section id="map">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">Eksplorasi Data</div>
+                <h2 class="section-title">Peta Interaktif Data Kelautan</h2>
+                <p class="section-subtitle">Lokasi Koordinat Pengambilan Data Salinitas dan Oksigen Terlarut.</p>
+            </div>
+            
+            <div class="map-container">
+                <div id="interactiveMap"></div>
+                <div class="map-controls">
+                    <button class="map-btn">
+                        <i class="fas fa-layer-group"></i>
+                        Salinitas
+                    </button>
+                    <button class="map-btn">
+                        <i class="fas fa-water"></i>
+                        Oksigen
+                    </button>
+                    <button class="map-btn">
+                        <i class="fas fa-search"></i>
+                        Zoom
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Sea Locations Section -->
+    <section id="locations" class="sea-locations">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">Lokasi Laut</div>
+                <h2 class="section-title">Lokasi Laut di Indonesia</h2>
+                <p class="section-subtitle">Data salinitas dan DO dari berbagai perairan Indonesia</p>
+            </div>
+            
+            <div class="locations-grid">
+                <div class="location-card">
+                    <h3>Laut Arafura</h3>
+                    <div class="location-coords">134°45'00" E, 8°55'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Banda</h3>
+                    <div class="location-coords">126°45'00" E, 5°15'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Flores</h3>
+                    <div class="location-coords">119°30'00" E, 7°20'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Halmahera</h3>
+                    <div class="location-coords">129°30'00" E, 0°20'00" N</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Jawa</h3>
+                    <div class="location-coords">112°55'00" E, 5°30'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Maluku</h3>
+                    <div class="location-coords">125°45'00" E, 0°10'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Natuna Utara</h3>
+                    <div class="location-coords">107°30'00" E, 2°45'00" N</div>
+                </div>
+                <div class="location-card">
+                    <h3>Laut Sawu</h3>
+                    <div class="location-coords">121°30'00" E, 9°35'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Selat Makassar</h3>
+                    <div class="location-coords">118°10'00" E, 1°10'00" S</div>
+                </div>
+                <div class="location-card">
+                    <h3>Selat Sunda</h3>
+                    <div class="location-coords">105°30'00" E, 6°04'00" S</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Charts Section -->
+    <section id="charts">
+        <div class="container">
+            <div class="section-header">
+                <div class="section-badge">Visualisasi Data</div>
+                <h2 class="section-title">Grafik Salinitas dan DO</h2>
+                <p class="section-subtitle">Visualisasi data salinitas dan oksigen terlarut di berbagai perairan Indonesia</p>
+            </div>
+            
+            <div class="charts-container">
+                <div class="chart-card">
+                    <h3>Laut Arafura - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do arafura.png" alt="Grafik Oksigen Terlarut Laut Arafura">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Arafura - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas arafura.png" alt="Grafik Salinitas Laut Arafura">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Banda - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut banda.png" alt="Grafik Oksigen Terlarut Laut Banda">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Banda - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut banda.png" alt="Grafik Salinitas Laut Banda">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Flores - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut flores.png" alt="Grafik Oksigen Terlarut Laut Flores">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Flores - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut flores.png" alt="Grafik Salinitas Laut Flores">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Halmahera - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut halmahera.png" alt="Grafik Oksigen Terlarut Laut Halmahera">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Halmahera - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut halmahera.png" alt="Grafik Salinitas Laut Halmahera">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Jawa - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut jawa.png" alt="Grafik Oksigen Terlarut Laut Jawa">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Jawa - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut jawa.png" alt="Grafik Salinitas Laut Jawa">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Maluku - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut maluku.png" alt="Grafik Oksigen Terlarut Laut Maluku">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Maluku - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut maluku.png" alt="Grafik Salinitas Laut Maluku">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Natuna Utara - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut natuna.png" alt="Grafik Oksigen Terlarut Laut Natuna">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Natuna Utara - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut natuna.png" alt="Grafik Salinitas Laut Natuna">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Sawu - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do laut sawu.png" alt="Grafik Oksigen Terlarut Laut Sawu">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Laut Sawu - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik salinitas laut sewu.png" alt="Grafik Salinitas Laut Sawu">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Selat Makassar - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do makassar.png" alt="Grafik Oksigen Terlarut Selat Makassar">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Selat Makassar - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik saliniitas makassar.png" alt="Grafik Salinitas Selat Makassar">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Selat Sunda - Oksigen Terlarut</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik do selat sunda.png" alt="Grafik Oksigen Terlarut Selat Sunda">
+                    </div>
+                </div>
+                <div class="chart-card">
+                    <h3>Selat Sunda - Salinitas</h3>
+                    <div class="chart-images">
+                        <img src="images/grafik saliniitas selat sunda.png" alt="Grafik Salinitas Selat Sunda">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <div class="logo">
+                        <i class="fas fa-water"></i>
+                        MarineInsight
+                    </div>
+                    <p class="footer-tagline">Amelia Putri Hendrawan (4445220023), Farhan Rachmanto (4445220034), Ayu Inar Destriani (4445220015), Nur Fajriah Amalia (4445220029), Ayati (4445220006).</p>
+                    <div class="social-links">
+                        <a href="#" class="social-link"><i class="fab fa-twitter"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="social-link"><i class="fab fa-linkedin-in"></i></a>
+                    </div>
+                </div>
+                
+                <div>
+                    <h3 class="footer-heading">Platform</h3>
+                    <ul class="footer-links">
+                        <li><a href="#home">Beranda</a></li>
+                        <li><a href="#about">Informasi MarineInsight</a></li>
+                        <li><a href="#data">Data</a></li>
+                        <li><a href="#map">Peta Interaktif</a></li>
+                        <li><a href="#charts">Grafik</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="footer-heading">Data</h3>
+                    <ul class="footer-links">
+                        <li><a href="#data">Oksigen Terlarut</a></li>
+                        <li><a href="#data">Salinitas</a></li>
+                        <li><a href="#locations">Lokasi Laut</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h3 class="footer-heading">Bantuan</h3>
+                    <ul class="footer-links">
+                        <li><a href="#">Pusat Bantuan</a></li>
+                        <li><a href="#">Kontak</a></li>
+                        <li><a href="#">Kebijakan Privasi</a></li>
+                        <li><a href="#">Syarat & Ketentuan</a></li>
+                    </ul>
+                </div>
+            </div>
+            
+            <div class="footer-bottom">
+                <p>&copy; 2024 MarineInsight Indonesia - Data Salinitas dan DO 2014-2024. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        // Data untuk peta dan interpretasi
+        const doData = {
+            2014: {
+                images: "images/do 2014.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia. Sebagian besar perairan berwarna biru menunjukkan kadar DO normal sekitar 5-6 mg/L. Area cyan hingga hijau terang di perairan barat Sumatera dan selatan Jawa mengindikasikan DO lebih tinggi (6-7 mg/L atau lebih), sedangkan area biru gelap menunjukkan DO lebih rendah (4-5 mg/L). Distribusi ini dipengaruhi oleh suhu air, arus laut, fotosintesis fitoplankton, dan pertukaran gas atmosfer-laut. Kadar DO di atas 5 mg/L mendukung kehidupan organisme laut dan produktivitas perikanan Indonesia."
+            },
+            2015: {
+                images: "images/do 2015.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia. Sebagian besar perairan berwarna biru menunjukkan kadar DO normal sekitar 5-6 mg/L. Area cyan hingga hijau terang di perairan barat Sumatera, selatan Jawa, dan Papua selatan mengindikasikan DO lebih tinggi (6-7 mg/L atau lebih), sedangkan area biru gelap menunjukkan DO lebih rendah (4-5 mg/L). Distribusi ini dipengaruhi oleh suhu air, arus laut, fotosintesis fitoplankton, dan pertukaran gas atmosfer-laut. Kadar DO di atas 5 mg/L mendukung kehidupan organisme laut dan produktivitas perikanan Indonesia."
+            },
+            2016: {
+                images: "images/do 2016.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang lebih seragam. Sebagian besar perairan didominasi warna biru yang mengindikasikan kadar DO normal sekitar 5-6 mg/L. Beberapa area kecil berwarna cyan hingga hijau terang terlihat sporadis di perairan barat Sumatera dan selatan Jawa, menunjukkan DO sedikit lebih tinggi (6-7 mg/L). Area biru gelap yang mengindikasikan DO lebih rendah (4-5 mg/L) terlihat minimal. Distribusi DO yang relatif homogen ini menunjukkan kondisi perairan Indonesia yang cukup stabil, dipengaruhi oleh suhu air, sirkulasi arus laut, aktivitas fotosintesis, dan pertukaran gas dengan atmosfer. Kadar DO yang memadai ini mendukung kehidupan ekosistem laut dan produktivitas perikanan di Indonesia."
+            },
+            2017: {
+                images: "images/do 2017.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan variasi yang lebih jelas. Sebagian besar perairan berwarna biru menunjukkan kadar DO normal sekitar 5-6 mg/L. Area hijau terang yang cukup dominan terlihat di perairan selatan Jawa dan barat daya Indonesia, mengindikasikan kadar DO lebih tinggi (6-8 mg/L), yang menunjukkan kondisi perairan sangat baik dengan oksigenasi optimal. Area cyan di perairan barat Sumatera juga menunjukkan DO tinggi. Sementara area biru gelap dengan DO lebih rendah (4-5 mg/L) terlihat minimal. Konsentrasi DO tinggi di wilayah selatan kemungkinan disebabkan oleh suhu air lebih dingin, aktivitas fotosintesis tinggi, atau pengaruh arus dari Samudra Hindia. Kondisi ini sangat mendukung produktivitas ekosistem laut dan perikanan Indonesia."
+            },
+            2018: {
+                images: "images/do 2018.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan gradasi yang jelas dari barat ke timur. Perairan barat dan selatan didominasi warna cyan hingga hijau terang yang mengindikasikan kadar DO tinggi (6-8 mg/L atau lebih), terutama di perairan barat Sumatera dan selatan Jawa. Area tengah berwarna biru menunjukkan kadar DO normal (5-6 mg/L), sementara perairan timur dan Papua berwarna biru gelap mengindikasikan DO sedikit lebih rendah (4-5 mg/L). Pola gradien ini menunjukkan pengaruh massa air dari Samudra Hindia yang membawa oksigen tinggi ke wilayah barat, serta perbedaan suhu air, aktivitas fotosintesis, dan sirkulasi arus laut. Kadar DO tinggi di wilayah barat dan selatan sangat mendukung produktivitas ekosistem laut dan perikanan Indonesia."
+            },
+            2019: {
+                images: "images/do 2019.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang sangat homogen. Hampir seluruh perairan didominasi warna biru yang seragam, mengindikasikan kadar DO yang konsisten sekitar 5-6 mg/L di sebagian besar wilayah. Beberapa area kecil berwarna cyan terlihat sporadis di perairan barat Sumatera dan selatan Jawa, menunjukkan DO sedikit lebih tinggi (6-7 mg/L). Area biru gelap dengan DO lebih rendah terlihat minimal atau hampir tidak ada. Distribusi yang sangat seragam ini menunjukkan kondisi perairan Indonesia yang stabil dan teroksigenasi dengan baik, mencerminkan keseimbangan antara suhu air, sirkulasi arus laut, aktivitas biologis, dan pertukaran gas atmosfer. Kadar DO yang konsisten ini mendukung kehidupan ekosistem laut dan produktivitas perikanan yang sehat di seluruh perairan Indonesia."
+            },
+            2020: {
+                images: "images/do 2020.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang sangat seragam dan stabil. Hampir seluruh perairan didominasi warna biru yang konsisten, mengindikasikan kadar DO yang homogen sekitar 5-6 mg/L di sebagian besar wilayah. Beberapa titik kecil berwarna cyan terlihat sangat minimal di perairan barat Sumatera, menunjukkan DO sedikit lebih tinggi (6-7 mg/L). Tidak terlihat area dengan DO rendah yang signifikan. Distribusi yang sangat seragam ini menunjukkan kondisi perairan Indonesia yang stabil dan teroksigenasi dengan baik secara merata, mencerminkan keseimbangan optimal antara suhu air, sirkulasi arus laut, aktivitas fotosintesis, dan pertukaran gas dengan atmosfer. Kadar DO yang konsisten dan memadai ini sangat mendukung kehidupan ekosistem laut yang sehat dan produktivitas perikanan di seluruh perairan Indonesia."
+            },
+            2021: {
+                images: "images/do 2021.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang sangat homogen. Hampir seluruh perairan didominasi warna biru yang seragam, mengindikasikan kadar DO yang konsisten sekitar 5-6 mg/L di sebagian besar wilayah. Beberapa area kecil berwarna cyan terlihat sporadis di perairan barat Sumatera, menunjukkan DO sedikit lebih tinggi (6-7 mg/L). Tidak terlihat area dengan kadar DO rendah yang signifikan. Distribusi yang sangat seragam ini menunjukkan kondisi perairan Indonesia yang stabil dan teroksigenasi dengan baik, mencerminkan keseimbangan antara suhu air, sirkulasi arus laut, aktivitas biologis, dan pertukaran gas atmosfer. Kadar DO yang konsisten dan memadai ini mendukung kehidupan ekosistem laut yang sehat dan produktivitas perikanan di seluruh perairan Indonesia."
+            },
+            2022: {
+                images: "images/do 2022.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang sangat seragam. Hampir seluruh perairan didominasi warna biru yang konsisten, mengindikasikan kadar DO homogen sekitar 5-6 mg/L di sebagian besar wilayah. Beberapa titik kecil berwarna cyan terlihat minimal di perairan barat Sumatera, menunjukkan DO sedikit lebih tinggi (6-7 mg/L). Tidak ada area dengan kadar DO rendah yang signifikan. Distribusi yang sangat seragam ini menunjukkan kondisi perairan Indonesia yang stabil dan teroksigenasi dengan baik secara merata, mencerminkan keseimbangan optimal antara suhu air, sirkulasi arus laut, aktivitas fotosintesis, dan pertukaran gas atmosfer. Kadar DO yang konsisten dan memadai ini sangat mendukung kehidupan ekosistem laut yang sehat dan produktivitas perikanan di seluruh perairan Indonesia."
+            },
+            2023: {
+                images: "images/do 2023.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan sedikit variasi spasial. Sebagian besar perairan didominasi warna biru yang mengindikasikan kadar DO normal sekitar 5-6 mg/L. Area cyan yang lebih jelas terlihat di beberapa lokasi, terutama di perairan barat Sumatera, selatan Jawa, dan sekitar Papua, menunjukkan kadar DO lebih tinggi (6-7 mg/L). Distribusi ini menunjukkan kondisi perairan yang cukup bervariasi namun tetap dalam kondisi baik. Kadar DO yang lebih tinggi di area tertentu kemungkinan dipengaruhi oleh suhu air lebih dingin, aktivitas fotosintesis fitoplankton yang tinggi, atau pengaruh arus laut dari samudra terbuka. Secara keseluruhan, kadar DO yang memadai ini mendukung kesehatan ekosistem laut dan produktivitas perikanan di perairan Indonesia."
+            },
+            2024: {
+                images: "images/do 2024.png",
+                interpretation: "Peta ini menampilkan distribusi Dissolved Oxygen (DO) di perairan Indonesia dengan pola yang relatif seragam. Sebagian besar perairan didominasi warna biru yang mengindikasikan kadar DO normal sekitar 5-6 mg/L. Beberapa area kecil berwarna cyan terlihat sporadis di perairan barat Sumatera dan selatan Jawa, menunjukkan kadar DO sedikit lebih tinggi (6-7 mg/L). Tidak terlihat area dengan kadar DO rendah yang signifikan. Distribusi yang cukup homogen ini menunjukkan kondisi perairan Indonesia yang stabil dan teroksigenasi dengan baik, dipengaruhi oleh keseimbangan suhu air, sirkulasi arus laut, aktivitas fotosintesis, dan pertukaran gas dengan atmosfer. Kadar DO yang konsisten dan memadai ini mendukung kesehatan ekosistem laut dan produktivitas perikanan di seluruh perairan Indonesia."
+            }
+        };
+
+        const salinitasData = {
+            2014: {
+                images: "Images/salinitas 2014.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru hingga cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan hujan. Wilayah barat Sumatera menunjukkan salinitas sedang (33-34 ppt) dengan warna hijau-kuning. Perairan timur dan Papua didominasi warna oranye-merah yang menandakan salinitas tinggi (34-35 ppt), dipengaruhi penguapan dan massa air samudra. Pola ini mencerminkan pengaruh arus laut, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2015: {
+                images: "images/salinitas 2015.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru-cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan curah hujan. Wilayah barat Sumatera menunjukkan gradasi hijau-kuning dengan salinitas sedang (33-34 ppt). Perairan timur dan Papua didominasi warna oranye-merah yang menandakan salinitas tinggi (34-35 ppt atau lebih), dipengaruhi penguapan tinggi dan massa air samudra. Pola distribusi ini mencerminkan pengaruh arus laut, musim, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2016: {
+                images: "Images/salinnitas 2016.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru-cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan curah hujan tinggi. Wilayah barat Sumatera menunjukkan gradasi hijau-kuning dengan salinitas sedang (33-34 ppt). Perairan timur, utara Filipina, dan Papua didominasi warna oranye-merah yang menandakan salinitas tinggi (34-35 ppt atau lebih), dipengaruhi penguapan tinggi dan massa air samudra terbuka. Pola distribusi ini mencerminkan pengaruh arus laut, musim, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2017: {
+                images: "images/salinitas 2017.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru-cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan curah hujan. Wilayah tengah menunjukkan gradasi hijau dengan salinitas sedang (33-34 ppt). Perairan barat Sumatera, timur Papua, dan selatan didominasi warna kuning hingga merah yang menandakan salinitas tinggi (34-35 ppt atau lebih), dipengaruhi penguapan tinggi dan massa air samudra. Pola distribusi ini mencerminkan pengaruh arus laut, musim, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2018: {
+                images: "images/salinitas 2018.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru-cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan curah hujan. Wilayah tengah menunjukkan gradasi hijau dengan salinitas sedang (33-34 ppt). Perairan barat Sumatera, timur Papua, dan selatan didominasi warna kuning hingga merah yang menandakan salinitas tinggi (34-35 ppt atau lebih), dipengaruhi penguapan tinggi dan massa air samudra. Pola distribusi ini mencerminkan pengaruh arus laut, musim, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2019: {
+                images: "images/salinitas 2019.png",
+                interpretation: "Peta ini menampilkan distribusi salinitas di perairan Indonesia. Perairan utara dan tengah berwarna biru-cyan mengindikasikan salinitas rendah (30-33 ppt), dipengaruhi air tawar dari sungai dan curah hujan tinggi. Wilayah tengah menunjukkan gradasi hijau-kuning dengan salinitas sedang (33-34 ppt). Perairan barat Sumatera, timur Papua, utara Filipina, dan selatan Jawa didominasi warna oranye-merah yang menandakan salinitas tinggi (34-35 ppt atau lebih), dipengaruhi penguapan tinggi dan massa air samudra terbuka. Pola distribusi ini mencerminkan pengaruh arus laut, musim, curah hujan, dan karakteristik oseanografi regional Indonesia."
+            },
+            2020: {
+                images: "images/salinitas 2020.png",
+                interpretation: "Berdasarkan visualisasi ini, terlihat pola distribusi suhu permukaan laut di wilayah Indonesia dan sekitarnya. Wilayah yang ditandai warna merah-oranye menunjukkan suhu tertinggi sekitar 30-32°C, terkonsentrasi di perairan selatan dan timur Indonesia serta Samudra Pasifik. Area kuning-hijau mengindikasikan suhu menengah berkisar 26-29°C yang mendominasi perairan tengah Nusantara. Sementara zona biru tua di bagian utara menunjukkan suhu lebih rendah sekitar 24-26°C, kemungkinan dipengaruhi upwelling atau arus laut dari utara. Gradasi suhu ini mencerminkan dinamika oseanografi regional yang dipengaruhi pola angin muson, arus laut, dan variabilitas iklim musiman."
+            },
+            2021: {
+                images: "images/salinitas 2021.png",
+                interpretation: "Peta ini menampilkan distribusi suhu permukaan laut yang serupa dengan pola sebelumnya. Area merah-oranye di bagian timur dan selatan menunjukkan suhu maksimal 30-32°C, terutama di Laut Arafura dan Samudra Pasifik bagian barat. Zona hijau-cyan yang mendominasi perairan Indonesia tengah memiliki suhu 27-29°C. Wilayah biru di utara dan beberapa kantong di selatan mencatat suhu lebih dingin 24-26°C. Perbedaan mencolok terlihat pada intensitas warna merah di sebelah timur yang lebih pekat, mengindikasikan konsentrasi massa air hangat yang lebih kuat, kemungkinan terkait dengan fase El Niño atau variabilitas musiman. Gradien suhu yang tajam antara perairan utara dan selatan mencerminkan pengaruh sistem muson dan sirkulasi termohalin regional."
+            },
+            2022: {
+                images: "images/salinitas 2022.png",
+                interpretation: "Visualisasi suhu permukaan laut ini menunjukkan pola termal yang konsisten dengan kedua peta sebelumnya. Wilayah merah-oranye di timur dan selatan mencatat suhu puncak 30-32°C, mendominasi Samudra Pasifik barat dan perairan timur Indonesia. Area hijau-kuning di perairan sentral Nusantara menampilkan suhu moderat 27-29°C. Zona biru di bagian utara, terutama Laut China Selatan, menunjukkan suhu lebih sejuk 24-26°C. Ketiga peta memperlihatkan konsistensi spasial dengan massa air hangat terkonsentrasi di sektor timur-selatan, sementara perairan utara relatif lebih dingin. Pola ini mengonfirmasi pengaruh kuat dari sistem sirkulasi Indo-Pasifik, Indonesian Throughflow, dan dinamika muson yang membentuk karakteristik termal perairan Indonesia secara musiman."
+            },
+            2023: {
+                images: "images/salinitas 2023.png",
+                interpretation: "Peta suhu permukaan laut ini memperlihatkan distribusi termal yang serupa dengan ketiga visualisasi sebelumnya. Zona merah-oranye gelap di timur dan selatan menandakan suhu maksimum 30-32°C, dengan intensitas tinggi di Samudra Pasifik dan perairan Papua. Wilayah hijau-cyan di perairan Indonesia tengah berkisar 27-29°C. Area biru di utara mencatat suhu 24-26°C. Yang menarik dari peta ini adalah perluasan area merah di sudut kanan atas yang lebih dominan, mengindikasikan penguatan massa air panas di wilayah Pasifik Barat Ekuatorial. Konsistensi pola keempat peta menunjukkan stabilitas kondisi oseanografi regional, dengan kontras termal utara-selatan yang jelas akibat interaksi kompleks antara radiasi matahari, pola angin, dan arus laut lintas Indonesia."
+            },
+            2024: {
+                images: "images/salinitas 2024.png",
+                interpretation: "Visualisasi suhu permukaan laut ini menampilkan pola distribusi termal yang sedikit berbeda dari peta-peta sebelumnya. Area merah-oranye di timur dan selatan masih menunjukkan suhu tertinggi 30-32°C, namun dengan cakupan yang lebih luas ke arah barat daya, mencakup lebih banyak wilayah Samudra Hindia selatan Jawa. Zona hijau-cyan di perairan tengah Indonesia berkisar 27-29°C dengan distribusi lebih merata. Wilayah biru di utara tetap menunjukkan suhu 24-26°C. Perbedaan signifikan terlihat pada ekspansi gradasi oranye-kuning di bagian barat daya bawah, mengindikasikan pergeseran atau intensifikasi massa air hangat dari Samudra Hindia. Pola ini kemungkinan mencerminkan fase berbeda dalam siklus musiman atau pengaruh Indian Ocean Dipole yang mempengaruhi karakteristik termal perairan selatan Indonesia."
+            }
+        };
+
+        // Create floating shapes
+        function createFloatingShapes() {
+            const container = document.getElementById('floatingShapes');
+            const shapeCount = 12;
+            
+            for (let i = 0; i < shapeCount; i++) {
+                const shape = document.createElement('div');
+                shape.classList.add('shape');
+                
+                const size = Math.random() * 150 + 50;
+                const posX = Math.random() * 100;
+                const posY = Math.random() * 100;
+                const delay = Math.random() * 15;
+                const duration = Math.random() * 10 + 15;
+                
+                shape.style.width = `${size}px`;
+                shape.style.height = `${size}px`;
+                shape.style.left = `${posX}%`;
+                shape.style.top = `${posY}%`;
+                shape.style.animationDelay = `${delay}s`;
+                shape.style.animationDuration = `${duration}s`;
+                
+                // Random color from theme
+                const colors = ['#1a5276', '#3498db', '#2ecc71', '#4CC9F0', '#F72585'];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                shape.style.background = randomColor;
+                
+                container.appendChild(shape);
+            }
+        }
+        
+        // Initialize the map
+        function initMap() {
+            // Create map centered on Indonesia
+            const map = L.map('interactiveMap').setView([-2.5489, 118.0149], 5);
+            
+            // Add light theme tiles
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap contributors'
+            }).addTo(map);
+            
+            // Define coordinates for data points (konversi dari derajat menit detik ke desimal)
+            const dataPoints = [
+                {
+                    lat: -8.91667, // 8°55'00" S
+                    lng: 134.75,   // 134°45'00" E
+                    title: "Laut Arafura",
+                    salinity: "33.5 - 34.8 PSU",
+                    do: "5.8 - 7.2 mg/L"
+                },
+                {
+                    lat: -5.25,    // 5°15'00" S
+                    lng: 126.75,   // 126°45'00" E
+                    title: "Laut Banda", 
+                    salinity: "33.8 - 35.1 PSU",
+                    do: "5.5 - 6.9 mg/L"
+                },
+                {
+                    lat: -7.33333, // 7°20'00" S
+                    lng: 119.5,    // 119°30'00" E
+                    title: "Laut Flores",
+                    salinity: "32.9 - 34.2 PSU",
+                    do: "5.2 - 6.6 mg/L"
+                },
+                {
+                    lat: 0.33333,  // 0°20'00" N
+                    lng: 129.5,    // 129°30'00" E
+                    title: "Laut Halmahera",
+                    salinity: "34.1 - 35.4 PSU",
+                    do: "5.7 - 7.1 mg/L"
+                },
+                {
+                    lat: -5.5,     // 5°30'00" S
+                    lng: 112.9167, // 112°55'00" E
+                    title: "Laut Jawa",
+                    salinity: "31.5 - 33.2 PSU",
+                    do: "4.8 - 6.2 mg/L"
+                },
+                {
+                    lat: -0.16667, // 0°10'00" S
+                    lng: 125.75,   // 125°45'00" E
+                    title: "Laut Maluku",
+                    salinity: "33.9 - 35.2 PSU",
+                    do: "5.6 - 7.0 mg/L"
+                },
+                {
+                    lat: 2.75,     // 2°45'00" N
+                    lng: 107.5,    // 107°30'00" E
+                    title: "Laut Natuna Utara",
+                    salinity: "32.2 - 33.8 PSU",
+                    do: "5.1 - 6.5 mg/L"
+                },
+                {
+                    lat: -9.58333, // 9°35'00" S
+                    lng: 121.5,    // 121°30'00" E
+                    title: "Laut Sawu",
+                    salinity: "33.2 - 34.5 PSU",
+                    do: "5.4 - 6.8 mg/L"
+                },
+                {
+                    lat: -1.16667, // 1°10'00" S
+                    lng: 118.1667, // 118°10'00" E
+                    title: "Selat Makassar",
+                    salinity: "32.8 - 34.1 PSU",
+                    do: "5.3 - 6.7 mg/L"
+                },
+                {
+                    lat: -6.08333, // 6°04'00" S
+                    lng: 105.5,    // 105°30'00" E
+                    title: "Selat Sunda",
+                    salinity: "31.8 - 33.5 PSU",
+                    do: "5.0 - 6.4 mg/L"
+                }
+            ];
+            
+            // Custom icon
+            const customIcon = L.divIcon({
+                html: '<i class="fas fa-tint" style="color: #1a5276; font-size: 20px; text-shadow: 0 0 5px white;"></i>',
+                iconSize: [20, 20],
+                className: 'custom-map-icon'
+            });
+            
+            // Add markers to map
+            dataPoints.forEach(point => {
+                const marker = L.marker([point.lat, point.lng], {icon: customIcon})
+                    .addTo(map)
+                    .bindPopup(`
+                        <div style="min-width: 250px;">
+                            <h4 style="margin: 0 0 10px 0; color: #1a5276;">${point.title}</h4>
+                            <p style="margin: 5px 0;"><strong>Salinitas:</strong> ${point.salinity}</p>
+                            <p style="margin: 5px 0;"><strong>Oksigen Terlarut:</strong> ${point.do}</p>
+                            <div style="margin-top: 10px; padding: 8px; background: #f0f8ff; border-radius: 5px;">
+                                <small>📍 Klik untuk detail data</small>
+                            </div>
+                        </div>
+                    `);
+            });
+        }
+        
+        // Tab functionality
+        document.addEventListener('DOMContentLoaded', function() {
+            // Create background effects
+            createFloatingShapes();
+            
+            // Initialize map
+            initMap();
+            
+            // Variabel global untuk status data yang aktif
+            let currentDataType = 'oksigen';
+            let currentYear = '2014';
+            
+            // Fungsi untuk memperbarui tampilan data
+            function updateDataDisplay() {
+                const salinityImages = document.getElementById('salinity-images');
+                const salinityInterpretation = document.getElementById('salinity-interpretation');
+                const doImages = document.getElementById('do-images');
+                const doInterpretation = document.getElementById('do-interpretation');
+                
+                let data;
+                if (currentDataType === 'salinitas') {
+                    data = salinitasData[currentYear];
+                    if (data) {
+                        salinityImages.src = data.images;
+                        salinityImages.alt = `Distribusi Sebaran Salinitas ${currentYear}`;
+                        salinityInterpretation.textContent = data.interpretation;
+                    }
+                } else {
+                    data = doData[currentYear];
+                    if (data) {
+                        doImages.src = data.images;
+                        doImages.alt = `Distribusi Sebaran Oksigen Terlarut ${currentYear}`;
+                        doInterpretation.textContent = data.interpretation;
+                    }
+                }
+            }
+            
+            // Event listeners untuk tombol data (oksigen/salinitas)
+            const tabBtns = document.querySelectorAll('.tab-btn');
+            const tabContents = document.querySelectorAll('.tab-content');
+            
+            tabBtns.forEach(btn => {
+                btn.addEventListener('click', () => {
+                    // Remove active class from all buttons and contents
+                    tabBtns.forEach(b => b.classList.remove('active'));
+                    tabContents.forEach(c => c.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    btn.classList.add('active');
+                    
+                    // Show corresponding content
+                    const tabId = btn.getAttribute('data-tab');
+                    document.getElementById(tabId).classList.add('active');
+                    
+                    // Update current data type
+                    currentDataType = tabId;
+                    updateDataDisplay();
+                });
+            });
+            
+            // Event listeners untuk tombol tahun
+            const yearBtns = document.querySelectorAll('.year-btn');
+            
+            yearBtns.forEach(btn => {
+                btn.addEventListener('click', function() {
+                    // Remove active class from all buttons
+                    yearBtns.forEach(b => b.classList.remove('active'));
+                    
+                    // Add active class to clicked button
+                    this.classList.add('active');
+                    
+                    // Update current year
+                    currentYear = this.getAttribute('data-year');
+                    updateDataDisplay();
+                });
+            });
+            
+            // Header scroll effect
+            window.addEventListener('scroll', function() {
+                const header = document.getElementById('header');
+                if (window.scrollY > 100) {
+                    header.classList.add('header-scrolled');
+                } else {
+                    header.classList.remove('header-scrolled');
+                }
+            });
+            
+            // Smooth scrolling for navigation links
+            document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+                anchor.addEventListener('click', function(e) {
+                    e.preventDefault();
+                    
+                    const targetId = this.getAttribute('href');
+                    if (targetId === '#') return;
+                    
+                    const targetElement = document.querySelector(targetId);
+                    if (targetElement) {
+                        window.scrollTo({
+                            top: targetElement.offsetTop - 80,
+                            behavior: 'smooth'
+                        });
+                    }
+                });
+            });
+            
+            // Animation on scroll
+            const observerOptions = {
+                root: null,
+                rootMargin: '0px',
+                threshold: 0.1
+            };
+            
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('animate-up');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, observerOptions);
+            
+            // Observe elements for animation
+            document.querySelectorAll('.feature-card, .data-card, .story-card, .location-card, .chart-card').forEach(el => {
+                observer.observe(el);
+            });
+        });
+    </script>
+</body>
+</html>
